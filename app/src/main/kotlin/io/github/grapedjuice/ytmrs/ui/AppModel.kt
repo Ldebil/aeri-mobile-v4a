@@ -37,10 +37,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.ConnectException
@@ -426,6 +428,17 @@ class AppModel private constructor(context: Context) {
                 val missing = liked.filter { it.id !in known && !it.uploaded }
                 if (missing.isNotEmpty()) offline.download(missing)
             }
+        }
+    }
+
+    init {
+        // A downloaded song's lyrics come along, when and where downloads run.
+        scope.launch {
+            val offline = services.offline
+            offline.index.loaded()
+            val allowed = combine(services.online, offline.ready, offline.notMet) { online, ready, notMet -> online && ready && notMet == 0 }
+                .stateIn(this, SharingStarted.Eagerly, false)
+            LyricsForDownloads(offline.index.entries, allowed, lyrics::keep).run()
         }
     }
 
