@@ -295,6 +295,8 @@ fun CollectionScreen(
     onRetry: () -> Unit,
     /** Its rows are led by numbers, not covers: for what stands in for them while they load. */
     numbered: Boolean = false,
+    /** Liked songs can show rows before whole-list actions are available. */
+    preview: Boolean = false,
 ) {
     val ui = LocalUi.current
     val filters = LocalContentFilter.current
@@ -340,7 +342,6 @@ fun CollectionScreen(
         val own = Ytm.light
         val shade = remember(behind, own) { behind?.let { BarShade.of(it, own) } }
         val reorder = remember { Reorder() }
-        val playable = c != null && c.tracks.isNotEmpty()
         // The list as it is looked at: sorted, searched, and picked from.
         val find = rememberTextFieldState()
         val picks = remember { SongPicks() }
@@ -352,6 +353,9 @@ fun CollectionScreen(
         val sort = SongSort.of(ListSorts.of(sorts, c?.sortId), kind)
         val query = find.text.toString()
         val shown = rememberListShown(c?.tracks.orEmpty(), sort, query)
+        // Sorting can still be showing the last batch when the final page arrives.
+        val partial = preview || (c?.sortId == "LM" && shown.tracks != c.tracks)
+        val playable = !partial && c != null && c.tracks.isNotEmpty()
         val rowKeys = remember(shown.tracks) { SongPicks.rowKeys(shown.tracks) }
         // Sorting and finding need the whole list: the rest of it loads without being scrolled to.
         val wholeList = c?.sortId != null && (sort != SongSort.Default || query.isNotBlank() || picks.on)
@@ -390,7 +394,10 @@ fun CollectionScreen(
                     }) {
                         // A cover the app draws itself has none to blur.
                         CoverHead(thumbs, c?.art, tintFrom.takeIf { c?.art == null }, list, pull, shade, Modifier.matchParentSize())
-                        Header(title, c, load is Load.Loading, arrival, playAnchor, titleAnchor, playable, onPlay = { play(false) }, onShuffle = { play(true) }, onRadio = radio)
+                        Column {
+                            Header(title, c, load is Load.Loading, arrival, playAnchor, titleAnchor, playable, onPlay = { play(false) }, onShuffle = { play(true) }, onRadio = radio)
+                            if (failedMore && load is Load.Failed) Failed(load.message, onRetry = onMore)
+                        }
                     }
                 }
                 when {
@@ -399,8 +406,12 @@ fun CollectionScreen(
                         // The tools themselves are over the list ([PinnedTools]).
                         if (tools) item(key = TOOLS) { Spacer(Modifier.height(with(LocalDensity.current) { toolsPx.toDp() })) }
                         val pick = { i: Int -> if (picks.on) Pick(rowKeys[i] in picks.keys) { picks.toggle(rowKeys[i]) } else null }
+                        val playRow = { i: Int ->
+                            // Play exactly the snapshot the user tapped. Later pages must not restart it.
+                            ui.player.play(shown.songs, shown.order.indexOf(i), c.source)
+                        }
                         if (ed != null) {
-                            editableRows(c, shown, ed, state.mediaId, reorder, filter, arrival, pick, glow) { i -> picks.start(rowKeys[i]) }
+                            editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
                         } else {
                             items(shown.rows.size, key = { "t${shown.rows[it]}" }, contentType = { "song" }) { at ->
                                 val i = shown.rows[at]
@@ -410,7 +421,7 @@ fun CollectionScreen(
                                     Glow(glow, i)
                                     SongRow(
                                         t, isNow,
-                                        onClick = { ui.player.play(shown.songs, shown.order.indexOf(i), c.source) },
+                                        onClick = { playRow(i) },
                                         lead = if (c.numbered) Lead.Number(t.trackNr ?: (i + 1)) else Lead.Cover,
                                         sub = when {
                                             c.numbered -> linkedText(t.artistLine, t.artists)
@@ -441,7 +452,7 @@ fun CollectionScreen(
                             }
                         }
                         if (busy) item(key = "busy") { Loading(rows = 2) }
-                        if (failedMore) item(key = "retry") { Failed(R.string.error_generic, onRetry = onMore) }
+                        if (failedMore && load !is Load.Failed) item(key = "retry") { Failed(R.string.error_generic, onRetry = onMore) }
                         c.description?.takeIf { it.isNotBlank() }?.let { d -> item(key = "desc") { Description(d) } }
                         for (s in c.more) shelfItems(s, state.mediaId)
                         // A few songs found: room under them, so the find box stays where it is.
@@ -464,7 +475,7 @@ fun CollectionScreen(
             if (tools) ToolsWash(list, barPx) { toolsPx }
             GlassHeader(
                 title, scrolled, collapsed, onBack = { ui.nav.pop() },
-                onMore = c?.let { cc -> { ui.openActions(collectionMenu(ui, cc.copy(tracks = shown.songs), play, radio) { picks.start() }) } },
+                onMore = c?.takeUnless { partial }?.let { cc -> { ui.openActions(collectionMenu(ui, cc.copy(tracks = shown.songs), play, radio) { picks.start() }) } },
                 underClock = underClock,
                 cover = { m ->
                     val art = c?.art
@@ -488,7 +499,7 @@ fun CollectionScreen(
             FloatingPlay(fplay && playable && !picks.on, stringResource(R.string.play), beside = pointed, onClick = { play(false) })
             // In the order they are shown in.
             val picked = remember(shown, picks.keys) { shown.order.filter { rowKeys[it] in picks.keys }.map { shown.tracks[it] } }
-            PickBar(picks, here = ui.nav.top.key == entry.key, picked, remember(shown) { shown.rows.map { rowKeys[it] } }, c?.source, remove = c?.editing?.removeAll)
+            PickBar(picks, here = ui.nav.top.key == entry.key, picked, remember(shown) { shown.rows.map { rowKeys[it] } }, c?.source, remove = c?.editing?.removeAll, allowAll = !partial)
         }
     }
 }
@@ -793,7 +804,6 @@ class Reorder {
 
 /** A list's songs that can be swiped away (with Undo) and moved by their grips. */
 private fun androidx.compose.foundation.lazy.LazyListScope.editableRows(
-    c: Collection,
     /** Its songs as they are shown: only the list's own order, whole, can be changed by the grips. */
     shown: ListShown,
     ed: Editing,
@@ -803,11 +813,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.editableRows(
     arrival: Cascade,
     pick: (Int) -> Pick?,
     glow: RowGlow,
+    playRow: (Int) -> Unit,
     select: (Int) -> Unit,
 ) {
     val keys = stableTrackKeys(shown.tracks)
     items(shown.rows.size, key = { keys[shown.rows[it]] }, contentType = { "song" }) { at ->
-        val ui = LocalUi.current
         val i = shown.rows[at]
         val t = shown.tracks[i]
         val motion = LocalMotion.current
@@ -837,7 +847,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.editableRows(
             Glow(glow, i)
             SongRow(
                 t, t.id == playing,
-                onClick = { ui.player.play(shown.songs, shown.order.indexOf(i), c.source) },
+                onClick = { playRow(i) },
                 onRemove = { ed.remove(i, t) },
                 dimmed = filter.dims(t),
                 pick = pick(i),

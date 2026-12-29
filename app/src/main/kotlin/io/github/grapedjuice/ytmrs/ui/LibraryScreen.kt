@@ -964,14 +964,20 @@ fun LikedPage(entry: Entry, model: AppModel) {
     val off = signedIn && offlinePart(remote.liked, online)
     val down = remember(kept, likedIds, off) { if (off) kept.liked(likedIds) else emptyList() }
     ReloadWhenBack(signedIn && remote.liked is Load.Failed) { lib.retryFailed() }
+    // Offline, the playable list comes from the saved ids, even beyond the preview.
+    val preview = remote.likedPreview?.takeIf { signedIn && down.isEmpty() }
     val load: Load<List<Track>> = when {
         !signedIn -> Load.Ready(local)
-        down.isNotEmpty() -> Load.Ready(down)
+        down.isNotEmpty() && remote.likedPreview == null -> Load.Ready(down)
+        !online && remote.liked is Load.Failed -> Load.Failed(R.string.error_offline)
         else -> remote.liked
     }
-    val tracks = (load as? Load.Ready)?.value
+    val tracks = down.ifEmpty { preview ?: (load as? Load.Ready)?.value }
     val title = stringResource(R.string.liked_songs)
-    val meta = tracks?.let { listOf(stringResource(R.string.auto_playlist), pluralString(R.plurals.songs_count, it.size, it.size)).joinToString(" · ") }.orEmpty()
+    val meta = tracks?.let {
+        val kind = stringResource(R.string.auto_playlist)
+        if (preview != null) kind else "$kind · ${pluralString(R.plurals.songs_count, it.size, it.size)}"
+    }.orEmpty()
     val c = tracks?.let { l ->
         Collection(
             title = title, thumbs = emptyList(), by = emptyList(), meta = meta, description = null,
@@ -987,11 +993,20 @@ fun LikedPage(entry: Entry, model: AppModel) {
             empty = stringResource(R.string.no_liked_songs),
             emptyTitle = stringResource(R.string.no_liked_yet),
             emptyIcon = Icons.Heart,
-            download = Downloadable(if (signedIn) "LM" else null) { l },
+            download = if (preview != null) null else Downloadable(if (signedIn) "LM" else null) { l },
             downloadsOnly = down.isNotEmpty(),
         )
     }
-    CollectionScreen(entry, title, emptyList(), c, load, hasMore = false, failedMore = false, busy = false, onMore = {}, onRetry = { lib.loadRemote() })
+    // A previous account's selection and asynchronously sorted rows belong to that account.
+    val epoch by model.account.epoch.collectAsState()
+    androidx.compose.runtime.key(epoch, down.isNotEmpty()) {
+        CollectionScreen(
+            entry, title, emptyList(), c, load,
+            hasMore = preview != null, failedMore = remote.likedPreview != null && load is Load.Failed,
+            busy = preview != null && load is Load.Loading,
+            onMore = { lib.retryFailed() }, onRetry = { lib.loadRemote() }, preview = preview != null,
+        )
+    }
 }
 
 /** Every downloaded song as one playlist, the latest first: swipe one away to take it off the phone. */
