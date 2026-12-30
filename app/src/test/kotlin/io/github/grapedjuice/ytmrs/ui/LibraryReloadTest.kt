@@ -102,7 +102,8 @@ class LibraryReloadTest {
     // ------------------------------------------------------------------ the app
 
     private fun until(what: String, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + 5_000
+        // The first test also waits for the app's cold start, which is slow on CI.
+        val end = System.currentTimeMillis() + 30_000
         while (!done()) {
             check(System.currentTimeMillis() < end) { "$what; asked: ${server.asked}" }
             Thread.sleep(5)
