@@ -5,7 +5,7 @@
   <p>Built in Kotlin with Jetpack Compose and Media3. The phone companion to <a href="https://github.com/grapedjuice/aeri">Aeri for Windows, macOS and Linux</a>.</p>
 
   <p>
-    <a href="https://github.com/grapedjuice/aeri-mobile/releases"><img src="https://img.shields.io/github/v/release/grapedjuice/aeri-mobile?include_prereleases&style=flat-square&color=ff4e45" alt="Latest release"></a>
+    <a href="https://github.com/grapedjuice/aeri-mobile/releases"><img src="https://img.shields.io/github/v/release/grapedjuice/aeri-mobile?include_prereleases&filter=v*&style=flat-square&color=ff4e45" alt="Latest release"></a>
     <img src="https://img.shields.io/badge/platform-Android%208.0%2B-333?style=flat-square" alt="Platform: Android 8.0 or later">
     <img src="https://img.shields.io/badge/license-GPL--3.0-333?style=flat-square" alt="License: GPL-3.0">
     <a href="https://ko-fi.com/grapedjuice"><img src="https://img.shields.io/badge/Ko--fi-support-ff4e45?style=flat-square&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
