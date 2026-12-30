@@ -667,6 +667,39 @@ class LibraryReloadTest {
         assertEquals(emptyList<String>(), keptLiked())
     }
 
+    /** The songs disliked here, once what was to be written is. */
+    private fun keptDisliked(): List<String> {
+        val kept = model.services.offline.dislikedIds
+        runBlocking { kept.loaded() }
+        return kept.ids.value
+    }
+
+    @Test
+    fun aDislikeIsKeptUntilItIsTakenBack() {
+        openLoaded()
+        val (a, b, c) = listOf("a", "b", "c").map { Track(it, it) }
+        fun rate(change: () -> Unit) = ended(started(scopeOf(likes)) { change() })
+        for (t in listOf(a, b, c)) rate { library.toggleDislike(t, {}) }
+        assertEquals(setOf("a", "b", "c"), keptDisliked().toSet())
+        rate { library.toggleDislike(a, {}) }
+        rate { library.toggleLike(b) {} }
+        assertEquals(listOf("c"), keptDisliked())
+        switchChannel()
+        assertEquals(emptyList<String>(), keptDisliked())
+        assertTrue(!likes.isDisliked("c"))
+    }
+
+    @Test
+    fun dislikesFromBeforeAreThereAfterAStart() {
+        YtmServices.get(context).offline.dislikedIds.set(listOf("before"))
+        openLoaded()
+        until("The dislike was forgotten") { likes.isDisliked("before") }
+        // Liked since, on another device.
+        likes.accountPage(listOf("before"))
+        assertTrue(!likes.isDisliked("before"))
+        assertEquals(emptyList<String>(), keptDisliked())
+    }
+
     @Test
     fun aLikeTakenLateIsNotTheNextAccounts() {
         openLoaded()
