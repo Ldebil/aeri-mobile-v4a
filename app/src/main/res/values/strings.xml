@@ -371,6 +371,21 @@
     <string name="delete_upload">Delete upload</string>
     <string name="delete_upload_title">Delete upload?</string>
     <string name="delete_upload_body">“%1$s” is deleted from your YouTube Music uploads. This can\'t be undone.</string>
+    <string name="delete_uploads">Delete uploads</string>
+    <string name="delete_uploads_title">Delete uploads?</string>
+    <plurals name="delete_n_uploads_body">
+        <item quantity="one">%1$d song is deleted from your YouTube Music uploads. This can\'t be undone.</item>
+        <item quantity="other">%1$d songs are deleted from your YouTube Music uploads. This can\'t be undone.</item>
+    </plurals>
+    <!-- How many of the picked songs (the second number, which decides the form) are still there. -->
+    <plurals name="uploads_not_deleted">
+        <item quantity="one">%1$d of %2$d song wasn\'t deleted</item>
+        <item quantity="other">%1$d of %2$d songs weren\'t deleted</item>
+    </plurals>
+    <!-- Which of the picked songs is being deleted, of how many. -->
+    <string name="deleting_of">Deleting %1$d of %2$d</string>
+    <string name="delete_progress">Delete progress</string>
+    <string name="delete_stop">Stop</string>
     <string name="toast_upload_deleted">Deleted from your uploads</string>
     <string name="upload_delete_failed">Couldn\'t delete “%1$s”</string>
     <string name="upload_failed">Couldn\'t play this upload</string>
