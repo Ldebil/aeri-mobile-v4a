@@ -71,7 +71,10 @@ class LibraryReloadTest {
     private val uploads get() = model.library.uploads.value
     private val likes get() = Likes.get(context)
 
-    private fun forget(c: Class<*>) = c.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
+    /** The app's single instances go, so that a test never gets one that an earlier test started. */
+    private fun forgetApp() {
+        for (c in listOf(AppModel::class.java, Likes::class.java, YtmServices::class.java)) c.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
+    }
 
     private fun field(of: Any, name: String) = of.javaClass.getDeclaredField(name).apply { isAccessible = true }
 
@@ -82,6 +85,7 @@ class LibraryReloadTest {
 
     @Before
     fun noNetwork() {
+        forgetApp()
         ProxySelector.setDefault(object : ProxySelector() {
             override fun select(uri: URI?) = listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("127.0.0.1", 1)))
             override fun connectFailed(uri: URI?, sa: SocketAddress?, e: IOException?) = Unit
@@ -96,14 +100,13 @@ class LibraryReloadTest {
             scopeOf(likes).cancel()
         }
         ProxySelector.setDefault(direct)
-        for (c in listOf(AppModel::class.java, Likes::class.java, YtmServices::class.java)) forget(c)
+        forgetApp()
     }
 
     // ------------------------------------------------------------------ the app
 
     private fun until(what: String, done: () -> Boolean) {
-        // The first test also waits for the app's cold start, which is slow on CI.
-        val end = System.currentTimeMillis() + 30_000
+        val end = System.currentTimeMillis() + 5_000
         while (!done()) {
             check(System.currentTimeMillis() < end) { "$what; asked: ${server.asked}" }
             Thread.sleep(5)

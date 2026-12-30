@@ -205,6 +205,8 @@ abstract class OfflineScreens {
         if (signedIn) failAll(R.string.error_offline)
         val offline = services.offline
         runBlocking { offline.index.loaded(); offline.lists.loaded(); offline.likedIds.loaded() }
+        // The Library picks the tab it opens on only once these are read too.
+        until("The phone's own lists were not read") { model.library.local.loaded.isCompleted && model.library.playlists.loaded.isCompleted }
         if (downloads) keep(*downloadedSongs.toTypedArray())
         if (playlists) {
             offline.lists.put(DownloadedList("PL2", SavedKind.Playlist, "Rainy Window", "Sam Example", art("rain"), listOf("Slow Ferry", "Paper Kite Parade"), complete = true))
