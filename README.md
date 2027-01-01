@@ -22,24 +22,24 @@ AI assistance does not replace the work of original authors and contributors. Or
 
 ViPER4Aeri would not be possible without the work of the original developers and open-source community.
 
-Special thanks to:
+Special thanks to the original developers and reverse-engineering contributors:
 
-- **Aeri Mobile** — original application and its contributors.
-- **ViPER DSP / ViPER4Android** — for the original audio enhancement technology and its developers.
-- **All-Right Reserved** — for their work and contributions to the ViPER DSP ecosystem.
-- **ViPERFX_RE** — for reverse-engineering research and technical contributions.
-- All upstream developers, maintainers and contributors whose work is incorporated into or helped inspire this project.
+Zhuhang and ViPER520 — original ViPER4Android project and DSP technology.
 
-### AI-assisted development
+Martmists, Iscle and llsl — reverse-engineering research and DSP implementation.
 
-Development of ViPER4Aeri was supported by AI tools, used for code analysis, implementation assistance, debugging, integration and documentation.
+All-Right Reserved — original DSP components and their respective contributors.
 
-AI assistance is acknowledged transparently. It does not replace or claim authorship of the original work created by upstream developers.
+Aeri Mobile contributors — original application and its development.
 
-### Licensing and ownership
+All other upstream developers and open-source contributors whose work made ViPER4Aeri possible.
 
-ViPER4Aeri is a community integration project. All original components remain attributed to their respective authors and are subject to their applicable licenses.
+AI-assisted development
 
-See `LICENSE` and `THIRD_PARTY_NOTICES.md` for licensing information.
+ViPER4Aeri was developed with assistance from AI tools, including code analysis, implementation support, debugging and documentation.
 
-All trademarks, project names and original work remain the property of their respective owners.
+AI assistance is acknowledged transparently and does not replace the authorship of the original developers.
+
+Licensing
+
+All third-party components retain their original authorship and applicable licensing terms. See THIRD_PARTY_NOTICES.md for details.
