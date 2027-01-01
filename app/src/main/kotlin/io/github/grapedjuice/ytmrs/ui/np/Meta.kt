@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -76,7 +77,7 @@ internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, 
         FadeSwapText(
             if (empty) stringResource(R.string.nothing_playing) else state.title.orEmpty(),
             SongSwap.STEP_MS,
-            TextStyle(fontFamily = uiFont, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em, lineHeight = 1.2.em),
+            TextStyle(fontFamily = uiFont, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em, lineHeight = 1.2.em),
             PText,
             Modifier.weight(1f),
         )
@@ -87,6 +88,7 @@ internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, 
             else queue.current?.item?.toTrack()?.let { t -> ui.library.toggleLike(t) { ui.toast(ui.string(it)) } }
         }
     }
+    Spacer(Modifier.height(5.dp))
     // Never use the previous queue item's links while the new song is loading.
     val item = queue.current?.takeIf { it.id == id }?.item
     val artists = item?.toTrack()?.artists.orEmpty()
@@ -98,7 +100,7 @@ internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, 
         linkedLine = if (hasArtistLinks) line else null,
         delayMs = SongSwap.STEP_MS,
         color = PDim,
-        style = TextStyle(fontFamily = uiFont, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, lineHeight = 1.3.em),
+        style = TextStyle(fontFamily = uiFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.3.em),
         modifier = Modifier.padding(end = 50.dp),
     )
     LyricsPreview(ui, state, song)
