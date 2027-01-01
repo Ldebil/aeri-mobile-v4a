@@ -249,6 +249,15 @@ private fun PlayPause(playing: Boolean, enabled: Boolean, onClick: () -> Unit) {
             }
             return@Box
         }
+        // A quiet accent halo gives the primary action more presence without changing the
+        // transport's measured height or moving any of the secondary controls.
+        Box(
+            Modifier.size(72.dp).graphicsLayer {
+                alpha = 0.10f * press
+                scaleX = 0.94f + 0.06f * press
+                scaleY = 0.94f + 0.06f * press
+            }.clip(CircleShape).background(accent),
+        )
         // One shape: a circle while paused, its corners closing to a 20 rounded square while playing.
         val r = 32f - (32f - 20f * round) * shape
         val corners = RoundedCornerShape(r.dp)
