@@ -110,9 +110,9 @@ private const val PAGE = 9
 @Composable
 internal fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: (Card) -> Unit, onLongPress: (Card) -> Unit, onShuffle: (() -> Unit)?, onAll: (() -> Unit)? = null) {
     val listed = LocalListedId.current
-    // null stands for the action tile. Shuffle is appended; All stays in the last slot of the first page.
+    // null stands for the action tile. All and Shuffle are appended after the song tiles.
     val cells: List<Card?> = when {
-        onAll != null -> tiles.toMutableList<Card?>().apply { add(minOf(size, PAGE - 1), null) }
+        onAll != null -> tiles.toMutableList<Card?>().apply { add(null) }
         onShuffle != null -> tiles.toMutableList<Card?>().apply { add(null) }
         else -> tiles
     }
@@ -215,9 +215,11 @@ private fun AllTile(modifier: Modifier, onClick: () -> Unit) {
         modifier.clip(shape).background(Ytm.accentSoft).then(if (LocalSpec.current.style == LookStyle.Material) Modifier else Modifier.border(1.dp, Ytm.line, shape)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        Icon(Icons.ListMusic, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.padding(bottom = 14.dp).size(30.dp))
         Text(
             stringResource(R.string.filter_all), color = Ytm.text.copy(alpha = 0.9f), fontSize = 12.5.sp, lineHeight = 1.15.em,
             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp),
         )
     }
 }
