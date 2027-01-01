@@ -50,7 +50,17 @@ import kotlinx.coroutines.delay
 internal class HomeLayout(page: HomePage) {
     /** The first song shelf (Quick picks): the speed dial. */
     val dialShelf: Shelf? = page.shelves.firstOrNull { it.kind is ShelfKind.Songs && it.look != ShelfLook.Videos }
-    val dial: List<Track> = (dialShelf?.kind as? ShelfKind.Songs)?.tracks?.take(DialPins.MAX).orEmpty()
+    // Fill the dial from every already-loaded music shelf, not only the first Quick picks shelf.
+    // Keep feed order, omit videos and duplicate track IDs, then cap at the dial's capacity.
+    val dial: List<Track> = page.shelves
+        .flatMap { shelf ->
+            (shelf.kind as? ShelfKind.Songs)
+                ?.takeIf { shelf.look != ShelfLook.Videos }
+                ?.tracks.orEmpty()
+        }
+        .filterNot { it.video }
+        .distinctBy { it.id }
+        .take(DialPins.MAX)
 
     /** What the account played last ("Listen again"). It is no row of its own: the big cards begin with it. */
     val again: Shelf? = page.shelves.firstOrNull { it.kind is ShelfKind.Cards && it.isAgain }

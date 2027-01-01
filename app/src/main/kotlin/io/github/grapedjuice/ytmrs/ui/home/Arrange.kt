@@ -109,7 +109,7 @@ private fun arrangedParts(model: AppModel, setup: HomeSetup): List<HomePart> {
     return remember(page, own, top, library.artists, setup, filter, loaded) {
         val followed: List<Card> = filter.cards((library.artists as? Load.Ready)?.value.orEmpty())
         val main = page?.chips?.none { it.selected } ?: true
-        val all = HomeParts.of(page?.let { HomeLayout(filter.home(it)) }, main, setup, own.by(filter), if (main) top.by(filter) else TopSongs(), followed, loaded) { ui.string(it) }
+        val all = HomeParts.of(page?.let { HomeLayout(filter.home(it)) }, main, setup, own.by(filter), if (main) top.by(filter) else TopSongs(), followed, loaded, word = { ui.string(it) })
         HomeParts.arranged(all, setup.order)
     }
 }
