@@ -14,7 +14,7 @@ plugins {
 }
 
 // The phone app's own version, apart from the desktop app's.
-val appVersion = "0.0.3"
+val appVersion = "0.0.3.1"
 
 // Keep the default release small, but allow a separate APK for 32-bit ARM phones.
 val releaseAbi = providers.gradleProperty("aeriAbi").orElse("arm64-v8a").get()
@@ -22,9 +22,10 @@ require(releaseAbi in setOf("arm64-v8a", "armeabi-v7a")) {
     "aeriAbi must be arm64-v8a or armeabi-v7a"
 }
 
-// 0.4.1 is 401, 1.12.3 is 11203: each part below 100, and a later version always counts higher.
+// Each version part is below 100; base-100 encoding keeps patch/build suffixes monotonic.
 val appVersionCode: Int = appVersion.substringBefore('-').split('.').map { it.toInt() }
-    .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+    .onEach { require(it in 0 until 100) { "Each app version part must be below 100" } }
+    .fold(0) { code, part -> code * 100 + part }
 
 // A real release key, when keystore.properties (never committed) says where it is. See README.md.
 val keystoreProps = Properties().apply {
