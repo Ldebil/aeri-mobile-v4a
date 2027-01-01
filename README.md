@@ -2,7 +2,7 @@
 
 **Aeri Mobile with integrated ViPER audio processing.**
 
-ViPER4Aeri is an AI-assisted community development project based on Aeri Mobile, extending the original application with integrated ViPER audio functionality and additional user interface improvements.
+ViPER4Aeri is an AI-assisted community fork of Aeri Mobile, featuring integrated ViPER audio processing along with additional features, improvements, and user interface enhancements. It builds upon the original project while introducing independent modifications and community-driven development.
 
 ## Features
 
