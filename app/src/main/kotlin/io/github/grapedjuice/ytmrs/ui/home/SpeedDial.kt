@@ -90,11 +90,11 @@ internal val likedSection = HomeSection { feed ->
             HomeHeading(stringResource(R.string.liked_songs), head, feed.arrange, size = 22.sp) { ui.go(Route.Liked) }
         }
         item(key = "liked") {
-            val source = PlaySource(SourceKind.Songs, stringResource(R.string.liked_songs))
             Box(m) {
                 SpeedDial(
                     songs.map { it.asCard() }, 0, feed.state.mediaId, onOpen = { openCard(it, ui, null) }, onLongPress = feed.cardMenu,
-                    onShuffle = if (songs.size > 1) ({ feed.player.playAll(feed.liked.shuffled(), source) }) else null,
+                    onShuffle = null,
+                    onAll = { ui.go(Route.Liked) },
                 )
             }
         }
@@ -105,13 +105,17 @@ private const val PAGE = 9
 
 /**
  * Pages of a 3 by 3 grid, swiped sideways: the first [pinned] of [tiles] are the listener's own.
- * The shuffle tile is the last one on the first page.
+ * The action tile is All for liked songs, or Shuffle all for the speed dial.
  */
 @Composable
-internal fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: (Card) -> Unit, onLongPress: (Card) -> Unit, onShuffle: (() -> Unit)?) {
+internal fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: (Card) -> Unit, onLongPress: (Card) -> Unit, onShuffle: (() -> Unit)?, onAll: (() -> Unit)? = null) {
     val listed = LocalListedId.current
-    // null stands for the shuffle tile.
-    val cells: List<Card?> = if (onShuffle == null) tiles else tiles.toMutableList<Card?>().apply { add(minOf(size, PAGE - 1), null) }
+    // null stands for the action tile. Shuffle is appended; All stays in the last slot of the first page.
+    val cells: List<Card?> = when {
+        onAll != null -> tiles.toMutableList<Card?>().apply { add(minOf(size, PAGE - 1), null) }
+        onShuffle != null -> tiles.toMutableList<Card?>().apply { add(null) }
+        else -> tiles
+    }
     val pages = (cells.size + PAGE - 1) / PAGE
     val pager = rememberPagerState { pages }
     // With one page the grid is as tall as it needs; with more, every page has three rows.
@@ -132,6 +136,7 @@ internal fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen:
                                     val own = tiles.indexOf(c) < pinned
                                     DialTile(c, own, id != null && (id == playing || id == listed), tile, { onLongPress(c) }) { onOpen(c) }
                                 }
+                                i < cells.size && onAll != null -> AllTile(tile, onAll)
                                 i < cells.size && onShuffle != null -> ShuffleTile(tile, onShuffle)
                                 else -> Spacer(tile)
                             }
@@ -199,6 +204,20 @@ private fun DialTile(c: Card, pinned: Boolean, playing: Boolean, modifier: Modif
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 9.dp),
+        )
+    }
+}
+
+@Composable
+private fun AllTile(modifier: Modifier, onClick: () -> Unit) {
+    val shape = Ytm.corners.card(20)
+    Box(
+        modifier.clip(shape).background(Ytm.accentSoft).then(if (LocalSpec.current.style == LookStyle.Material) Modifier else Modifier.border(1.dp, Ytm.line, shape)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.filter_all), color = Ytm.text.copy(alpha = 0.9f), fontSize = 12.5.sp, lineHeight = 1.15.em,
+            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
