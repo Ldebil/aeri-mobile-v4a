@@ -78,7 +78,8 @@ public:
     bool Process(const uint8_t *input, uint8_t *output,
                  uint32_t frames, bool input_is_float) {
         if (input == nullptr || output == nullptr) return false;
-        ApplyQueuedCommands();
+        // Commands are drained by FlushParams() from the processor before each
+        // Process() call. Avoid taking the command-queue mutex a second time here.
 
         const uint32_t bytes_per_sample =
             input_is_float ? sizeof(float) : sizeof(int16_t);
@@ -97,6 +98,10 @@ public:
 
             if (input_is_float) {
                 std::memcpy(block_.data(), src, sample_count * sizeof(float));
+                // Keep non-finite input from poisoning the DSP's filter state.
+                for (float &sample : block_) {
+                    if (!std::isfinite(sample)) sample = 0.0f;
+                }
             } else {
                 for (size_t i = 0; i < sample_count; ++i) {
                     int16_t sample = 0;
