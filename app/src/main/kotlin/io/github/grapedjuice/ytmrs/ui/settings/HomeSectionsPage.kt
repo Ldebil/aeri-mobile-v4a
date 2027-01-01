@@ -15,6 +15,7 @@ import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.home.ArrangeList
+import io.github.grapedjuice.ytmrs.ui.home.HomeParts
 
 /** Settings › Home sections: the list Arrange Home has, and the way back to the usual order. */
 internal val homeSectionsSection = SettingsSection(
@@ -35,6 +36,12 @@ private fun HomeSectionsPage(model: AppModel) {
         ArrangeList(model)
         Spacer(Modifier.height(18.dp))
         Note(stringResource(R.string.sections_note))
+        Group(stringResource(R.string.nav_home)) {
+            for ((name, res) in listOf(HomeParts.HERO to R.string.quick_pick, HomeParts.LIKED to R.string.liked_songs)) {
+                val title = stringResource(res)
+                Toggle(title, null, !setup.hides(name)) { on -> prefs.hide(name, title, !on) }
+            }
+        }
         if (setup.hidden.isNotEmpty() || setup.order.isNotEmpty()) {
             Group(stringResource(R.string.nav_home)) {
                 NavRow(Icons.Refresh, stringResource(R.string.sections_reset), stringResource(R.string.sections_reset_detail), chevron = false) {

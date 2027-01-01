@@ -4,6 +4,9 @@ import androidx.compose.foundation.shape.CircleShape
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,26 +79,71 @@ internal val speedDialSection = HomeSection { feed ->
     }
 }
 
-/** A grid of 3 columns: the first [pinned] of [tiles] are the listener's own. The tile after them shuffles the songs among them. */
+/** The liked songs under the speed dial, in the same pages. Its heading opens all of them. */
+internal val likedSection = HomeSection { feed ->
+    val ui = feed.ui
+    val songs = feed.liked.take(DialPins.MAX)
+    if (songs.isNotEmpty()) {
+        val m = feed.next()
+        val head = feed.heading(m)
+        item(key = "title/liked", contentType = "title") {
+            HomeHeading(stringResource(R.string.liked_songs), head, feed.arrange, size = 22.sp) { ui.go(Route.Liked) }
+        }
+        item(key = "liked") {
+            val source = PlaySource(SourceKind.Songs, stringResource(R.string.liked_songs))
+            Box(m) {
+                SpeedDial(
+                    songs.map { it.asCard() }, 0, feed.state.mediaId, onOpen = { openCard(it, ui, null) }, onLongPress = feed.cardMenu,
+                    onShuffle = if (songs.size > 1) ({ feed.player.playAll(feed.liked.shuffled(), source) }) else null,
+                )
+            }
+        }
+    }
+}
+
+private const val PAGE = 9
+
+/**
+ * Pages of a 3 by 3 grid, swiped sideways: the first [pinned] of [tiles] are the listener's own.
+ * The shuffle tile is the last one on the first page.
+ */
 @Composable
-private fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: (Card) -> Unit, onLongPress: (Card) -> Unit, onShuffle: (() -> Unit)?) {
+internal fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: (Card) -> Unit, onLongPress: (Card) -> Unit, onShuffle: (() -> Unit)?) {
     val listed = LocalListedId.current
-    val all = tiles.size + if (onShuffle != null) 1 else 0
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in 0 until (all + 2) / 3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (col in 0 until 3) {
-                    val i = row * 3 + col
-                    val tile = Modifier.weight(1f).aspectRatio(1f)
-                    when {
-                        i < tiles.size -> {
-                            val c = tiles[i]
-                            val id = (c.target as? Target.Song)?.track?.id
-                            DialTile(c, i < pinned, id != null && (id == playing || id == listed), tile, { onLongPress(c) }) { onOpen(c) }
+    // null stands for the shuffle tile.
+    val cells: List<Card?> = if (onShuffle == null) tiles else tiles.toMutableList<Card?>().apply { add(minOf(size, PAGE - 1), null) }
+    val pages = (cells.size + PAGE - 1) / PAGE
+    val pager = rememberPagerState { pages }
+    // With one page the grid is as tall as it needs; with more, every page has three rows.
+    val rows = if (pages > 1) 3 else (cells.size + 2) / 3
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 8.dp, verticalAlignment = Alignment.Top) { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (row in 0 until rows) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (col in 0 until 3) {
+                            val i = page * PAGE + row * 3 + col
+                            val tile = Modifier.weight(1f).aspectRatio(1f)
+                            val c = cells.getOrNull(i)
+                            when {
+                                c != null -> {
+                                    val id = (c.target as? Target.Song)?.track?.id
+                                    // Pins come first, so a pin's place among the tiles is its place among the cells, but for Shuffle.
+                                    val own = tiles.indexOf(c) < pinned
+                                    DialTile(c, own, id != null && (id == playing || id == listed), tile, { onLongPress(c) }) { onOpen(c) }
+                                }
+                                i < cells.size && onShuffle != null -> ShuffleTile(tile, onShuffle)
+                                else -> Spacer(tile)
+                            }
                         }
-                        i == tiles.size && onShuffle != null -> ShuffleTile(tile, onShuffle)
-                        else -> Spacer(tile)
                     }
+                }
+            }
+        }
+        if (pages > 1) {
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(pages) { p ->
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(Ytm.text.copy(alpha = if (p == pager.currentPage) 0.9f else 0.3f)))
                 }
             }
         }

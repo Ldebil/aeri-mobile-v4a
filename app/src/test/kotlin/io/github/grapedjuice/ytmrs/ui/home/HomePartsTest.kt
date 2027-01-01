@@ -261,7 +261,7 @@ class HomePartsTest {
     fun pinsComeFirstOnTheDialAndOnce() {
         val pins = listOf(album("p1"), song("s2").asCard())
         val tiles = DialPins.tiles(pins, layout.dial)
-        assertEquals(8, tiles.size)
+        assertEquals(13, tiles.size)
         assertEquals(pins, tiles.take(2))
         assertEquals(1, tiles.count { it.target == Target.Song(song("s2")) })
         assertEquals(listOf(pins[1]), DialPins.toggle(pins, album("p1").copy(title = "Renamed")))

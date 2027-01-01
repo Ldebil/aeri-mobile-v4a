@@ -104,8 +104,8 @@ class HomePrefs(context: Context) {
 
 /** What is pinned to the speed dial. */
 internal object DialPins {
-    /** As many as the grid has tiles, next to Shuffle. */
-    const val MAX = 8
+    /** As many as three pages of the grid have tiles: 8 next to Shuffle, and 9 on each page after. */
+    const val MAX = 26
 
     fun has(pins: List<Card>, t: Target): Boolean = t.listKey.let { k -> pins.any { it.target.listKey == k } }
 

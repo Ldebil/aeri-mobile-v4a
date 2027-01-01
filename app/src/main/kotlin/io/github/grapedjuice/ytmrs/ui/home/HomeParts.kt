@@ -11,12 +11,13 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Shelf
 import io.github.grapedjuice.ytmrs.innertube.Thumb
+import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.ui.Load
 import io.github.grapedjuice.ytmrs.ui.PillButton
 import io.github.grapedjuice.ytmrs.ui.distinctKeys
 
 /** What a part of Home is drawn as. */
-internal enum class PartKind { Hero, Dial, Mixes, Followed, Forgotten, Artists, TopSongs, Shelf }
+internal enum class PartKind { Hero, Dial, Mixes, Followed, Forgotten, Artists, TopSongs, Shelf, Liked }
 
 /**
  * One titled part of Home, which can be hidden and moved. It goes by [name]: a shelf of the feed
@@ -39,6 +40,7 @@ internal data class HomePart(
 internal object HomeParts {
     const val HERO = "quick_pick"
     const val DIAL = "speed_dial"
+    const val LIKED = "liked_songs"
     const val FOLLOWED = "artists_you_follow"
     const val FORGOTTEN = "forgotten_favorites"
     const val ARTISTS = "from_your_artists"
@@ -66,7 +68,7 @@ internal object HomeParts {
      * Everything there is to show, in the usual order. [main]: the feed is Home itself, not a
      * mood's. [loaded]: a song is, which the big cards begin with. [word] reads a string.
      */
-    fun of(layout: HomeLayout?, main: Boolean, setup: HomeSetup, own: Own, top: TopSongs, followed: List<Card>, loaded: Boolean, word: (Int) -> String): List<HomePart> {
+    fun of(layout: HomeLayout?, main: Boolean, setup: HomeSetup, own: Own, top: TopSongs, followed: List<Card>, loaded: Boolean, word: (Int) -> String, liked: List<Track> = emptyList()): List<HomePart> {
         val out = ArrayList<HomePart>()
         fun first(cards: List<Card>): List<Thumb> = cards.firstOrNull()?.thumbs.orEmpty()
         if (layout != null && (loaded || layout.hero.isNotEmpty())) out += HomePart(PartKind.Hero, HERO, word(R.string.quick_pick), art = first(layout.hero.map { it.card }))
@@ -74,6 +76,7 @@ internal object HomeParts {
             // Hiding Home's own speed dial leaves a mood's songs where they are.
             out += HomePart(PartKind.Dial, if (main) DIAL else layout?.dialShelf?.title ?: DIAL, word(R.string.speed_dial), art = first(DialPins.tiles(setup.pins, layout?.dial.orEmpty())))
         }
+        if (main && liked.isNotEmpty()) out += HomePart(PartKind.Liked, LIKED, word(R.string.liked_songs), art = liked[0].thumbs)
         layout?.mixes?.let { out += HomePart(PartKind.Mixes, it.title, it.title, art = first(it.cards())) }
         if (layout != null && enough(PartKind.Followed, own, top, followed)) out += HomePart(PartKind.Followed, FOLLOWED, word(R.string.artists_you_follow), art = first(followed))
         if (enough(PartKind.Forgotten, own, top, followed)) out += HomePart(PartKind.Forgotten, FORGOTTEN, word(R.string.forgotten_favorites), art = own.forgotten[0].thumbs)
@@ -173,6 +176,7 @@ internal val partsSection = HomeSection { feed ->
         when (p.kind) {
             PartKind.Hero -> heroSection.items(this, feed)
             PartKind.Dial -> speedDialSection.items(this, feed)
+            PartKind.Liked -> likedSection.items(this, feed)
             PartKind.Mixes -> mixesSection.items(this, feed)
             PartKind.Followed -> artistsSection.items(this, feed)
             PartKind.Forgotten -> forgottenSection.items(this, feed)

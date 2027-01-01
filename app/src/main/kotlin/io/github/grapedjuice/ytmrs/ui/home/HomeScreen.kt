@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui.home
 
+import io.github.grapedjuice.ytmrs.ui.AccountState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.foundation.layout.padding
@@ -49,7 +50,7 @@ import kotlinx.coroutines.delay
 internal class HomeLayout(page: HomePage) {
     /** The first song shelf (Quick picks): the speed dial. */
     val dialShelf: Shelf? = page.shelves.firstOrNull { it.kind is ShelfKind.Songs && it.look != ShelfLook.Videos }
-    val dial: List<Track> = (dialShelf?.kind as? ShelfKind.Songs)?.tracks?.take(HeroPicks.DIALED).orEmpty()
+    val dial: List<Track> = (dialShelf?.kind as? ShelfKind.Songs)?.tracks?.take(DialPins.MAX).orEmpty()
 
     /** What the account played last ("Listen again"). It is no row of its own: the big cards begin with it. */
     val again: Shelf? = page.shelves.firstOrNull { it.kind is ShelfKind.Cards && it.isAgain }
@@ -116,6 +117,8 @@ internal class HomeFeed(
     private val cascade: Cascade,
     /** What brings in a refresh's rows, over all of them. */
     private val fade: Modifier,
+    /** The liked songs, the latest first. */
+    val liked: List<Track>,
 ) {
     private var block = 0
 
@@ -187,6 +190,13 @@ fun HomeScreen(model: AppModel, player: PlayerController, state: PlayerState, li
         delay(OWN_ROWS_DELAY_MS)
         model.ownRows.refresh()
     }
+    val account by model.account.state.collectAsState()
+    val localLiked by model.library.local.likedTracks.collectAsState()
+    // The account's liked songs while signed in, else the phone's. Not on a mood's feed.
+    val liked = remember(account, localLiked, library.liked, library.likedPreview, filter, mood) {
+        val all = if (account is AccountState.SignedIn) (library.liked as? Load.Ready)?.value ?: library.likedPreview.orEmpty() else localLiked
+        if (mood) emptyList() else filter.tracks(all)
+    }
     val chart by model.topSongs.top.collectAsState()
     val top = remember(chart, filter, mood) { if (mood) TopSongs() else chart.by(filter) }
     // After what is on screen first, and not for a row that is hidden.
@@ -198,8 +208,8 @@ fun HomeScreen(model: AppModel, player: PlayerController, state: PlayerState, li
     }
     val loaded = state.mediaId != null
     // While the feed loads its shape stands for everything; when it can't, what the phone has shows.
-    val parts = remember(home is Load.Loading, layout, setup, own, top, artists, loaded, mood) {
-        if (home is Load.Loading) emptyList() else HomeParts.of(layout, !mood, setup, own, top, artists, loaded) { ui.string(it) }
+    val parts = remember(home is Load.Loading, layout, setup, own, top, artists, loaded, mood, liked) {
+        if (home is Load.Loading) emptyList() else HomeParts.of(layout, !mood, setup, own, top, artists, loaded, { ui.string(it) }, liked)
     }
     val shown = remember(parts, setup) { HomeParts.shown(parts, setup) }
     val arrange: () -> Unit = remember(ui, model) { { ui.openArrange(model) } }
@@ -245,7 +255,7 @@ fun HomeScreen(model: AppModel, player: PlayerController, state: PlayerState, li
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().underGlass(), contentPadding = dockPadding()) {
             val feed = HomeFeed(
                 model, player, state, ui, home, layout, feedKey, list, artists, setup, own, top, shown, coming, arrange, more, online,
-                chips, chipsSettled || arrival.refreshes != before, pick, menu, cardMenu, cascade, fade,
+                chips, chipsSettled || arrival.refreshes != before, pick, menu, cardMenu, cascade, fade, liked,
             )
             for (section in homeSections) section.items(this, feed)
         }
