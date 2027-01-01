@@ -14,7 +14,7 @@ name: Release
 # the Last.fm secrets it only warns.
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["v*.*.*.*"]
   workflow_dispatch:
 
 # Nothing by default; each job asks for what it needs.
@@ -81,7 +81,7 @@ jobs:
         run: |
           version=$(sed -n 's/^val appVersion = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           echo "app/build.gradle.kts: $version"
-          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::Could not read a X.Y.Z appVersion from app/build.gradle.kts"
             exit 1
           fi
@@ -161,11 +161,11 @@ jobs:
             ./gradlew assembleRelease -PaeriAbi="$abi"
             apks=(app/build/outputs/apk/release/*.apk)
             [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
-            cp "${apks[0]}" "dist/aeri-mobile-$VERSION-$abi.apk"
+            cp "${apks[0]}" "dist/aeri-mobile-v4a-$VERSION-$abi.apk"
             # Turns the names in this APK's stack traces back; the next build overwrites it.
             mapping=app/build/outputs/mapping/release/mapping.txt
             [ -f "$mapping" ] || { echo "::error::No R8 mapping file at $mapping"; exit 1; }
-            gzip -9 -n -c "$mapping" > "dist/aeri-mobile-$VERSION-$abi-mapping.txt.gz"
+            gzip -9 -n -c "$mapping" > "dist/aeri-mobile-v4a-$VERSION-$abi-mapping.txt.gz"
           done
 
       - name: Remove the signing key
@@ -179,7 +179,7 @@ jobs:
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           for abi in arm64-v8a armeabi-v7a; do
-            name="aeri-mobile-$VERSION-$abi.apk"
+            name="aeri-mobile-v4a-$VERSION-$abi.apk"
             python3 scripts/check-apk-abi.py "dist/$name" "$abi"
             certs=$("$apksigner" verify --verbose --print-certs "dist/$name")
             echo "$certs"
@@ -233,8 +233,8 @@ jobs:
           ls -l
           [ "$(ls | wc -l)" -eq 6 ] || { echo "::error::Expected two APKs, their checksums and their mapping files"; exit 1; }
           for abi in arm64-v8a armeabi-v7a; do
-            sha256sum -c "aeri-mobile-$VERSION-$abi.apk.sha256"
-            gzip -t "aeri-mobile-$VERSION-$abi-mapping.txt.gz"
+            sha256sum -c "aeri-mobile-v4a-$VERSION-$abi.apk.sha256"
+            gzip -t "aeri-mobile-v4a-$VERSION-$abi-mapping.txt.gz"
           done
 
       # Attestations in a private repository need GitHub Enterprise Cloud, so this runs
@@ -261,7 +261,7 @@ jobs:
           # One line per release with this tag: true for a draft, false for a published one.
           drafts=$(awk -v tag="$TAG" '$1 == tag { print $2 }' <<< "$releases")
           case "$drafts" in
-            "") gh release create "$TAG" dist/* --draft --verify-tag --prerelease --title "Aeri mobile $VERSION" --notes "" ;;
+            "") gh release create "$TAG" dist/* --draft --verify-tag --prerelease --title "Aeri Mobile V4A $VERSION" --notes "" ;;
             true) gh release upload "$TAG" dist/* --clobber ;;
             false) echo "::error::The release for $TAG is already published; nothing was changed"; exit 1 ;;
             *) echo "::error::More than one release has the tag $TAG; delete the extra ones and re-run"; exit 1 ;;
