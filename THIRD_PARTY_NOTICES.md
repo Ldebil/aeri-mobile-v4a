@@ -2,6 +2,12 @@
 
 Aeri is licensed under the [GNU General Public License v3.0](LICENSE) and uses the parts below under their own licenses.
 
+
+The in-app ViPER interface and DSP are subject to separate upstream terms:
+
+- [ViPER4Android UI](https://github.com/likelikeslike/ViPER4Android): distributed under GNU GPLv3 as indicated by its upstream `LICENSE` file. The Compose effect UI and related components are adapted for Aeri; the GPLv3 license text is included with Aeri.
+- [ViPERFX_RE / ViPERDSP](https://github.com/likelikeslike/ViPERFX_RE): the upstream README describes this reverse-engineered DSP as having no license / All Rights Reserved and states that it is for personal use only and must not be used commercially. This notice is not a grant of rights. Keep this integration for personal, non-commercial use unless you obtain permission from the relevant rights holders.
+
 It contains code from these projects, changed for Aeri in December 2026:
 
 - [InterTune](https://github.com/ItzSkyeYT/InterTune): GPL-3.0, Copyright (C) 2026 InterTune; © 2024 z-huang/InnerTune; © 2025 OuterTune Project; © 2026 ItzSkyeYT. Casting, listening stats, backup, playlist import, lyrics sharing and song recognition, with the fingerprint from [SongRec](https://github.com/marin-m/SongRec) and [Audile](https://github.com/AudileTeam/Audile) (GPL-3.0)

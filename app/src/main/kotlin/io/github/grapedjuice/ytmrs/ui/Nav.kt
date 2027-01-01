@@ -76,7 +76,7 @@ enum class SettingsPage {
     HomeSections, Hidden, Content,
     Theme, CommunityThemes, Motion,
     Computer, Connections, Discord,
-    Updates, About, Licenses;
+    Updates, About, Licenses, ViPER;
 
     companion object {
         /** The pages there were before, and where most of what was on each is now. */

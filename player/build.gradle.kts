@@ -2,6 +2,11 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+val viperAbi = providers.gradleProperty("aeriAbi").orElse("arm64-v8a").get()
+require(viperAbi in setOf("arm64-v8a", "armeabi-v7a")) {
+    "aeriAbi must be arm64-v8a or armeabi-v7a"
+}
+
 android {
     namespace = "io.github.grapedjuice.ytmrs.player"
     compileSdk {
@@ -11,6 +16,7 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        ndk { abiFilters += viperAbi }
     }
 
     buildFeatures {
@@ -38,6 +44,12 @@ android {
                     "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                 )
             }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 }

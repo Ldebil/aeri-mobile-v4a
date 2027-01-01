@@ -99,6 +99,9 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Equalizer, R.string.mono_audio, "headphones sound one ear earbud stereo hearing"),
     SettingEntry(SettingsPage.Equalizer, R.string.balance, "headphones sound left right ear hearing"),
 
+    // In-process ViPERDSP
+    SettingEntry(SettingsPage.ViPER, R.string.viper_settings_title, "viper viper4android dsp bass clarity eq equalizer reverb surround compressor audio effects"),
+
     // Speed and effects
     SettingEntry(SettingsPage.Speed, R.string.speed_and_effects, "sound nightcore slowed tempo pitch reverb"),
     SettingEntry(SettingsPage.Speed, R.string.speed, "tempo faster slower playback rate"),

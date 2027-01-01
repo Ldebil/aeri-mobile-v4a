@@ -52,6 +52,16 @@ private val jamSection = SettingsSection(
     open = { it.openJam() },
 )
 
+/** In-process ViPERDSP effects and controls. */
+private val viperSection = SettingsSection(
+    page = SettingsPage.ViPER,
+    group = R.string.grp_sound,
+    icon = Icons.Sliders,
+    title = R.string.viper_settings_title,
+    detail = { stringResource(R.string.viper_settings_detail) },
+    words = "viper viper4android viperdsp bass clarity equalizer convolver reverb surround compressor audio effects dsp",
+) { ViperPage(it) }
+
 /** The way to the page that brings playlists in from other services. */
 private val importSection = SettingsSection(
     page = null,
@@ -72,6 +82,7 @@ internal val sections: List<SettingsSection> = listOf(
 
     audioQualitySection,
     equalizerSection,
+    viperSection,
     headphonesSection,
     speedSection,
     songSoundsSection,

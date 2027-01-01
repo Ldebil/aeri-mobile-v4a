@@ -18,6 +18,7 @@ internal object AudioChain {
      */
     fun processors(services: YtmServices): Array<AudioProcessor> = arrayOf(
         SoundAudioProcessor(services.soundPrefs.params),
+        ViPERAudioProcessor(),
     )
 
     /** The player's renderers, with [processors] in the audio one. */

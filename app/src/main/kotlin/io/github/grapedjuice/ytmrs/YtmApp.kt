@@ -64,6 +64,9 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
             BuildConfig.VERSION_NAME,
             LastFm.unmask(BuildConfig.LASTFM_MASKED.hexToByteArray(), BuildConfig.LASTFM_PAD.hexToByteArray()),
         )
+        // Restore the in-process ViPER DSP preferences and optional IRS/DDC assets at process start,
+        // even when playback is launched from the media notification before the settings UI opens.
+        com.llsl.viper4android.ui.screens.main.ViperUiController.initialize(this)
         // The backup can have brought another look with it.
         if (Backups.outcome.value != null) Widgets.refresh(this)
         // Another language while the app was away (the playback channel is only named when made).
